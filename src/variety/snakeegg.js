@@ -7,7 +7,7 @@
 	} else {
 		pzpr.classmgr.makeCustom(pidlist, classbase);
 	}
-})(["snakeegg", "meidjuluk"], {
+})(["snakeegg", "meidjuluk", "overlap"], {
 	MouseEvent: {
 		mouseinput_auto: function() {
 			if (this.puzzle.playmode) {
@@ -72,6 +72,13 @@
 			if (this.mouseend && this.notInputted()) {
 				this.inputqnum();
 			}
+		}
+	},
+	"MouseEvent@overlap": {
+		autoplay_func: "line",
+		inputModes: {
+			edit: ["number", "clear"],
+			play: ["number", "line", "peke"]
 		}
 	},
 
@@ -243,6 +250,11 @@
 			return this.isValid();
 		}
 	},
+	"Cell@overlap": {
+		supportQnumAnum: true, // TODO not functional
+		minnum: 0
+		// TODO maxnum for editmode
+	},
 
 	Board: {
 		getBankPiecesInGrid: function() {
@@ -260,6 +272,23 @@
 	"Board@meidjuluk": {
 		hasborder: 1
 	},
+	"Board@overlap": {
+		hasborder: 2,
+		borderAsLine: true,
+		// TODO crossing in borderAsLine mode is hopelessly broken
+
+		getBankPiecesInGrid: function() {
+			var ret = [];
+			var shapes = this.linegraph.components;
+			for (var r = 0; r < shapes.length; r++) {
+				var shape = shapes[r];
+				if (shape.square) {
+					ret.push([shape.square + "", shape.xlist]);
+				}
+			}
+			return ret;
+		}
+	},
 	"Border@meidjuluk": {
 		isQuesBorder: function() {
 			return this.sidecell[0].isEmpty() || this.sidecell[1].isEmpty();
@@ -276,6 +305,41 @@
 	},
 	"AreaRoomGraph@meidjuluk": {
 		enabled: true
+	},
+	"CrossList@overlap": {
+		getSquareNumber: function() {
+			var rect = this.klass.CellList.prototype.getRectSize.call(this);
+
+			/* Check if nodes are an outlined square */
+			if (rect.cols !== rect.rows || rect.cnt !== (rect.cols - 1) * 4) {
+				return null;
+			}
+
+			for (var i = 0; i < this.length; i++) {
+				var cross = this[i];
+				if (
+					cross.bx !== rect.x1 &&
+					cross.bx !== rect.x2 &&
+					cross.by !== rect.y1 &&
+					cross.by !== rect.y2
+				) {
+					return null;
+				}
+			}
+
+			return rect.cols - 1;
+		}
+	},
+	"LineGraph@overlap": {
+		enabled: true,
+		isLineCross: true,
+
+		setExtraData: function(component) {
+			this.common.setExtraData.call(this, component);
+
+			component.xlist = new this.klass.CrossList(component.getnodeobjs());
+			component.square = component.xlist.getSquareNumber();
+		}
 	},
 	Bank: {
 		enabled: true,
@@ -432,8 +496,8 @@
 		paint: function() {
 			this.drawBGCells();
 
-			if (this.pid === "meidjuluk") {
-				this.drawDashedGrid();
+			if (this.pid === "meidjuluk" || this.pid === "overlap") {
+				this.drawDashedGrid(this.pid !== "overlap");
 			} else {
 				this.drawShadedCells();
 				this.drawGrid();
@@ -443,6 +507,9 @@
 			if (this.pid === "meidjuluk") {
 				this.drawBorders();
 				this.drawBorderQsubs();
+			} else if (this.pid === "overlap") {
+				this.drawLines();
+				this.drawPekes();
 			}
 
 			this.drawSubNumbers();
@@ -452,7 +519,9 @@
 				this.drawCircles();
 			}
 
-			this.drawChassis();
+			if (this.pid !== "overlap") {
+				this.drawChassis();
+			}
 
 			this.drawBank();
 			if (this.pid === "meidjuluk") {
@@ -460,10 +529,6 @@
 			} else {
 				this.drawTarget();
 			}
-		},
-
-		getNumberTextCore: function(num) {
-			return num > 0 ? "" + num : num === -2 ? "?" : "";
 		},
 
 		drawBankPiece: function(g, piece, idx) {
@@ -491,6 +556,11 @@
 			this.disptext(str, x, y, { ratio: 0.65 });
 		}
 	},
+	"Graphic@snakeegg,meidjuluk#1": {
+		getNumberTextCore: function(num) {
+			return num > 0 ? "" + num : num === -2 ? "?" : "";
+		}
+	},
 	"Graphic@meidjuluk": {
 		getBGCellColor: function(cell) {
 			if ((cell.error || cell.qinfo) === 1) {
@@ -515,6 +585,10 @@
 		getCircleFillColor: function(cell) {
 			return cell.qnum === 0 ? this.quescolor : null;
 		}
+	},
+	"Graphic@overlap": {
+		irowake: true,
+		bordercolor_func: "qans"
 	},
 
 	Encode: {
@@ -584,12 +658,24 @@
 			this.encodePieceBank();
 		}
 	},
+	"Encode@overlap": {
+		decodePzpr: function() {
+			this.decodeNumber16();
+			this.decodePieceBank();
+		},
+		encodePzpr: function(type) {
+			this.encodeNumber16();
+			this.encodePieceBank();
+		}
+	},
 
 	FileIO: {
 		decodeData: function() {
 			this.decodeCellQnum();
 			if (this.pid === "meidjuluk") {
 				this.decodeBorderAns();
+			} else if (this.pid === "overlap") {
+				this.decodeBorderLine();
 			} else {
 				this.decodeCellAns();
 			}
@@ -601,6 +687,8 @@
 			this.encodeCellQnum();
 			if (this.pid === "meidjuluk") {
 				this.encodeBorderAns();
+			} else if (this.pid === "overlap") {
+				this.encodeBorderLine();
 			} else {
 				this.encodeCellAns();
 			}
@@ -742,6 +830,40 @@
 					cell.room.clist.length % cell.qnum
 				);
 			}, "bkNumDivisor");
+		}
+	},
+	"AnsCheck@overlap": {
+		checklist: [
+			"checkBranchLine",
+			"checkSumNumberGt",
+			"checkBankPiecesAvailable",
+			"checkBankPiecesInvalid",
+			"checkLineNotSquare",
+			"checkDeadendLine+",
+			"checkSumNumberLt",
+			"checkBankPiecesUsed"
+		],
+
+		checkSumNumberGt: function() {
+			// TODO: sum numbers
+		},
+		checkSumNumberLt: function() {
+			// TODO: sum numbers
+		},
+
+		checkLineNotSquare: function() {
+			var shapes = this.board.linegraph.components;
+			for (var r = 0; r < shapes.length; r++) {
+				var shape = shapes[r];
+				if (shape.square) {
+					continue;
+				}
+				this.failcode.add("lnNotSq");
+				if (this.checkOnly) {
+					break;
+				}
+				shape.setedgeerr(1);
+			}
 		}
 	},
 	FailCode: {

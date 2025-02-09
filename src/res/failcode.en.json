@@ -728,6 +728,7 @@
     "lnNotValid.recoil": "A move doesn't add a recoiled cell.",
     "lnNoTip.pencils": "A line is not connected to a pencil tip.",
     "lnNotRect.nagenawa": "There is a non-rectangle loop.",
+    "lnNotSq.overlap": "A line segment doesn't form a square.",
     "lnNotSq.tajmahal": "A segment doesn't form a square.",
     "lnNotSymm.balancelink": "A line is not symmetrical.",
     "lcNotUTurns.uturns": "A line does not turn twice in the same direction between circles.",
