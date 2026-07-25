@@ -266,6 +266,7 @@ ui.keypopup = {
 		landmeasure: [10, 0],
 		elasticlink: [10, 0],
 		slovak: [136, 10],
+		nansuke: [10, 10],
 		gravel: [120, 0],
 		seiza: [4, 0],
 		heyajirimisaki: [10, 0],
