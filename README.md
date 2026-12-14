@@ -8,9 +8,13 @@ pzprxs is a fork of [puzz.link](https://github.com/robx/pzprjs), which is itself
 
 This fork contains serverless functions to generate Open Graph metadata (for link previews on Twitter, Discord etc.) and for generating thumbnail images.
 
-This fork currently has all old puzzle types disabled, to avoid having 3 puzzle sites with the same types on it. All puzzle types are still compiled and tested. When you run this fork locally without using Vercel, all puzzle types will still be enabled.
+### Bugs, questions, contributions
 
-This project accepts issues or merge requests for bugs, features, and new puzzle types.
+See [CONTRIBUTING](CONTRIBUTING.md) before opening an Issue or Pull Request.
+
+You can join [puzzlink.zulipchat.com](https://puzzlink.zulipchat.com) to discuss.
+
+### Translation
 
 Translations can be contributed using [Weblate](https://hosted.weblate.org/engage/pzprjs/) (no account required).
 
