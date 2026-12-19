@@ -389,7 +389,6 @@
 			return this.getBGCellColor_qsub1(cell);
 		},
 
-		bankfontsize: 0.66,
 		drawBankPiece: function(g, piece, idx) {
 			g.vid = "pb_piece_" + idx;
 			if (!piece) {
@@ -429,7 +428,6 @@
 			this.decodeEmpty();
 			this.decodeNumber16();
 			this.decodePieceBank();
-			this.puzzle.setConfig("scrabble_given", this.checkpflag("g"));
 		},
 		encodePzpr: function(type) {
 			this.encodeBinary("ques", 7);
@@ -440,14 +438,18 @@
 
 	FileIO: {
 		decodeData: function() {
-			this.decodeConfigFlag("g", "scrabble_given");
+			if (this.pid === "scrabble") {
+				this.decodeConfigFlag("g", "scrabble_given");
+			}
 			this.decodeCellQnum();
 			this.decodeCellAnumsub();
 			this.decodePieceBank();
 			this.decodePieceBankQcmp();
 		},
 		encodeData: function() {
-			this.encodeConfigFlag("g", "scrabble_given");
+			if (this.pid === "scrabble") {
+				this.encodeConfigFlag("g", "scrabble_given");
+			}
 			this.encodeCellQnum();
 			this.encodeCellAnumsub();
 			this.encodePieceBank();
@@ -459,7 +461,7 @@
 		checklist: [
 			"checkBankPiecesAvailable",
 			"checkBankPiecesInvalid",
-			"checkGivenLetters",
+			"checkGivenLetters@scrabble",
 			"checkConnectNumber@scrabble",
 			"checkNoNumCell@nansuke",
 			"checkBankPiecesUsed"

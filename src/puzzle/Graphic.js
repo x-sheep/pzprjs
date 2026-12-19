@@ -138,6 +138,7 @@
 			// 枠外の一辺のmargin(セル数換算)
 			margin: 0.15,
 			bankratio: 0.5,
+			bankfontsize: 0.66,
 			bankHorizontalOffset: 0.25,
 			bankVerticalOffset: 0.5,
 
@@ -397,12 +398,14 @@
 			},
 			getCanvasRows: function() {
 				var rows = this.getBoardRows() + 2 * this.margin;
-				if (
-					this.board.bank &&
-					!this.board.bank.isVerticalList &&
-					this.showBank
-				) {
-					rows += this.board.bank.height * this.bankratio + 1 / 16;
+				if (this.board.bank && this.showBank) {
+					if (!this.board.bank.isVerticalList) {
+						rows += this.board.bank.height * this.bankratio + 1 / 16;
+					} else {
+						var bankrows =
+							this.board.bank.height * this.bankfontsize + 2 * this.margin;
+						rows = Math.max(rows, bankrows);
+					}
 				}
 				return rows;
 			},
@@ -431,12 +434,16 @@
 			getOffsetRows: function() {
 				/* 下にずらしたい分プラス、上にずらしたい分マイナス */
 				var rows = (0 - this.board.minby) / 2;
-				if (
-					this.board.bank &&
-					!this.board.bank.isVerticalList &&
-					this.showBank
-				) {
-					rows -= (this.board.bank.height * this.bankratio) / 2;
+				if (this.board.bank && this.showBank) {
+					if (!this.board.bank.isVerticalList) {
+						rows -= (this.board.bank.height * this.bankratio) / 2;
+					} else {
+						var boardheight = this.getBoardRows() + 2 * this.margin;
+						var diff = boardheight - this.getCanvasRows();
+						if (diff < 0) {
+							rows += diff / 2;
+						}
+					}
 				}
 				return rows;
 			},

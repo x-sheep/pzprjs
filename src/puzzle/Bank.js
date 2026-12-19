@@ -96,9 +96,9 @@ pzpr.classmgr.makeCommon({
 
 				if (this.isVerticalList) {
 					p.x = 0;
-					p.y = i;
+					p.y = nexty;
 					p.index = i;
-					nexty = i + (p.height - 1);
+					nexty = p.y + p.h;
 					this.width = Math.max(this.width, p.w);
 				} else {
 					if (x + p.w + 1 > this.width) {
