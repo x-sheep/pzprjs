@@ -17,14 +17,31 @@
 		},
 
 		mouseinputAutoEdit: function() {
-			// 初回はこの中に入ってきます。
-			if (this.inputData === null) {
+			if (this.mouseend) {
+				this.inputEdit_end();
+				return;
+			}
+
+			var cell = this.getcell();
+
+			if (this.mousestart) {
 				this.inputEdit_first();
+			} else if (this.draggingSG && !cell.isnull && this.inputData === 11) {
+				this.board.goalpos.input(cell);
 			} else {
 				this.inputqnum();
 			}
 		},
 		inputEdit_first: function() {
+			var pos = this.getcell(),
+				bd = this.board;
+			// goalposの上ならgoalpos移動ルーチンへ移行
+			if (bd.goalpos.equals(pos)) {
+				this.inputData = 11;
+				this.draggingSG = true;
+				return;
+			}
+
 			var bd = this.board,
 				bx = this.inputPoint.bx,
 				by = this.inputPoint.by,
@@ -51,6 +68,25 @@
 				this.inputqnum();
 			}
 		},
+		inputEdit_end: function() {
+			var cell = this.getcell();
+			if (cell.isnull) {
+				return;
+			}
+
+			if (this.notInputted()) {
+				if (cell !== this.cursor.getc()) {
+					this.setcursor(cell);
+				} else if (!this.draggingSG) {
+					this.inputqnum();
+				}
+			}
+			if (this.draggingSG) {
+				this.draggingSG = false;
+				cell.draw();
+			}
+		},
+
 		mouseinputAutoPlay: function() {
 			if (this.btn === "right") {
 				if (this.mousestart) {
@@ -130,13 +166,42 @@
 	Board: {
 		hasborder: 1,
 		clusterSize: null,
+		goalpos: null,
 
 		createExtraObject: function() {
+			this.goalpos = new this.klass.GoalAddress(1, 1);
 			this.clusterSize = new this.klass.ClusterSize(1);
 		},
-
 		initExtraObject: function(col, row) {
 			this.clusterSize.init(1);
+			this.disableInfo();
+			this.goalpos.init(1, 1);
+			this.enableInfo();
+		}
+	},
+	BoardExec: {
+		posinfo: {},
+		adjustBoardData: function(key, d) {
+			var bd = this.board;
+			bd.isStale = true;
+
+			this.posinfo_goal = this.getAfterPos(key, d, bd.goalpos.getc());
+		},
+		adjustBoardData2: function(key, d) {
+			var bd = this.board,
+				opemgr = this.puzzle.opemgr;
+			var info = this.posinfo_goal,
+				isrec;
+
+			isrec =
+				key & this.REDUCE && info.isdel && !opemgr.undoExec && !opemgr.redoExec;
+			if (isrec) {
+				opemgr.forceRecord = true;
+			}
+			bd.goalpos.set(info.pos.getc());
+			if (isrec) {
+				opemgr.forceRecord = false;
+			}
 		}
 	},
 
@@ -177,8 +242,7 @@
 			}
 		},
 		getmaxnum: function() {
-			var bd = this.board;
-			return bd.rows * bd.cols;
+			return 99;
 		},
 		getminnum: function() {
 			return 1;
@@ -250,12 +314,12 @@
 
 			// TODO draw clues
 			// TODO draw obstacles
-			// TODO add a startpoint
 			this.drawQuesBorders();
 			this.drawDashedGrid();
 
 			this.drawQuesNumbers();
 
+			this.drawGoalStar();
 			this.drawLines();
 			this.drawPekes();
 			this.drawBorderAuxDir();
@@ -263,6 +327,34 @@
 			this.drawClusterSize();
 			this.drawChassis();
 			this.drawCursor_isowatari();
+		},
+
+		drawGoalStar: function() {
+			var g = this.vinc("cell_sg", "auto");
+			var bd = this.board,
+				d = this.range,
+				cell = bd.goalpos.getc();
+
+			if (
+				cell.bx >= d.x1 &&
+				d.x2 >= cell.bx &&
+				cell.by >= d.y1 &&
+				d.y2 >= cell.by
+			) {
+				g.vid = "text_glpos";
+				if (!cell.isnull) {
+					g.fillStyle = this.puzzle.mouse.draggingSG ? "red" : this.quescolor;
+					this.fillStar(
+						g,
+						cell.bx * this.bw,
+						cell.by * this.bh,
+						this.bw * 0.75,
+						this.bh * 0.75
+					);
+				} else {
+					g.vhide();
+				}
+			}
 		},
 
 		getCanvasRows: function() {
@@ -365,11 +457,15 @@
 	Encode: {
 		decodePzpr: function(type) {
 			this.decodeClusterSize();
+			this.board.goalpos.bx = 2 * this.decodeOneNumber16() - 1;
+			this.board.goalpos.by = 2 * this.decodeOneNumber16() - 1;
 			// TODO
 			this.decodeEmpty();
 		},
 		encodePzpr: function(type) {
 			this.encodeClusterSize();
+			this.outbstr += this.writeNumber16((this.board.goalpos.bx + 1) / 2);
+			this.outbstr += this.writeNumber16((this.board.goalpos.by + 1) / 2);
 			// TODO
 			this.encodeEmpty();
 		},
@@ -388,11 +484,22 @@
 	FileIO: {
 		decodeData: function() {
 			this.board.clusterSize.count = +this.readLine();
+			this.decodeG();
 			// TODO
 		},
 		encodeData: function() {
 			this.writeLine(this.board.clusterSize.count);
+			this.encodeG();
 			// TODO
+		},
+		decodeG: function() {
+			var str = this.readLine();
+			var arr = str.split(" ");
+			this.board.goalpos.bx = parseInt(arr[0]);
+			this.board.goalpos.by = parseInt(arr[1]);
+		},
+		encodeG: function() {
+			this.writeLine(this.board.goalpos.bx + " " + this.board.goalpos.by);
 		}
 	},
 
