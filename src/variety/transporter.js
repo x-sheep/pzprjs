@@ -534,14 +534,24 @@
 			this.decodeCapacity();
 			this.board.goalpos.bx = 2 * this.decodeOneNumber16() - 1;
 			this.board.goalpos.by = 2 * this.decodeOneNumber16() - 1;
-			// TODO
+			this.decodeNumber16();
+			var bd = this.board;
+			this.genericDecodeNumber16(bd.cell.length, function(c, val) {
+				bd.cell[c].qchar = Math.max(0, val);
+			});
 			this.decodeEmpty();
 		},
 		encodePzpr: function(type) {
 			this.encodeCapacity();
 			this.outbstr += this.writeNumber16((this.board.goalpos.bx + 1) / 2);
 			this.outbstr += this.writeNumber16((this.board.goalpos.by + 1) / 2);
-			// TODO
+
+			this.encodeNumber16();
+			var bd = this.board;
+			this.genericEncodeNumber16(bd.cell.length, function(c) {
+				var num = bd.cell[c].qchar;
+				return num ? num : -1;
+			});
 			this.encodeEmpty();
 		},
 
