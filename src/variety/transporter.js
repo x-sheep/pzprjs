@@ -45,7 +45,7 @@
 			var bd = this.board,
 				bx = this.inputPoint.bx,
 				by = this.inputPoint.by,
-				rect = bd.clusterSize.rect;
+				rect = bd.capacity.rect;
 			if (
 				bx >= rect.bx1 &&
 				bx <= rect.bx2 &&
@@ -58,11 +58,11 @@
 					return;
 				}
 
-				var val = this.getNewNumber(bd.clusterSize, bd.clusterSize.count);
+				var val = this.getNewNumber(bd.capacity, bd.capacity.count);
 				if (val === null) {
 					return;
 				}
-				bd.clusterSize.set(val);
+				bd.capacity.set(val);
 				this.mousereset();
 			} else {
 				this.inputqnum();
@@ -123,7 +123,10 @@
 	// 盤面管理系
 	Cell: {
 		numberAsObject: true,
-		maxnum: 99
+		maxnum: 99,
+		noLP: function() {
+			return this.isEmpty();
+		}
 	},
 
 	KeyEvent: {
@@ -187,12 +190,12 @@
 		},
 		key_inputqnum_isowatari: function(ca) {
 			var bd = this.puzzle.board;
-			var val = this.getNewNumber(bd.clusterSize, ca, bd.clusterSize.count);
+			var val = this.getNewNumber(bd.capacity, ca, bd.capacity.count);
 			if (val === null) {
 				return;
 			}
-			bd.clusterSize.set(val);
-			this.prev = bd.clusterSize;
+			bd.capacity.set(val);
+			this.prev = bd.capacity;
 		}
 	},
 
@@ -203,22 +206,25 @@
 			if (this.by >= this.board.minby) {
 				this.common.draw.call(this);
 			} else {
-				this.board.clusterSize.draw();
+				this.board.capacity.draw();
 			}
 		}
 	},
 
+	Border: {
+		enableLineNG: true
+	},
 	Board: {
 		hasborder: 1,
-		clusterSize: null,
+		capacity: null,
 		goalpos: null,
 
 		createExtraObject: function() {
 			this.goalpos = new this.klass.GoalAddress(1, 1);
-			this.clusterSize = new this.klass.ClusterSize(1);
+			this.capacity = new this.klass.Capacity(1);
 		},
 		initExtraObject: function(col, row) {
-			this.clusterSize.init(1);
+			this.capacity.init(1);
 			this.disableInfo();
 			this.goalpos.init(1, 1);
 			this.enableInfo();
@@ -254,7 +260,7 @@
 		enabled: true
 	},
 
-	ClusterSize: {
+	Capacity: {
 		count: 1,
 		rect: null,
 		initialize: function(val) {
@@ -293,7 +299,7 @@
 			return 1;
 		},
 		addOpe: function(old, num) {
-			this.puzzle.opemgr.add(new this.klass.ClusterSizeOperation(old, num));
+			this.puzzle.opemgr.add(new this.klass.CapacityOperation(old, num));
 		},
 		draw: function() {
 			this.puzzle.painter.paintRange(
@@ -304,8 +310,8 @@
 			);
 		}
 	},
-	"ClusterSizeOperation:Operation": {
-		type: "clusterSize",
+	"CapacityOperation:Operation": {
+		type: "capacity",
 		setData: function(old, num) {
 			this.old = old;
 			this.num = num;
@@ -328,7 +334,7 @@
 			this.exec(this.num);
 		},
 		exec: function(num) {
-			this.board.clusterSize.set(num);
+			this.board.capacity.set(num);
 		}
 	},
 	LineGraph: {
@@ -336,7 +342,7 @@
 	},
 	OperationManager: {
 		addExtraOperation: function() {
-			this.operationlist.push(this.klass.ClusterSizeOperation);
+			this.operationlist.push(this.klass.CapacityOperation);
 		}
 	},
 	//---------------------------------------------------------
@@ -365,7 +371,7 @@
 			this.drawPekes();
 			this.drawBorderAuxDir();
 
-			this.drawClusterSize();
+			this.drawCapacity();
 			this.drawChassis();
 			this.drawCursor_isowatari();
 		},
@@ -434,11 +440,11 @@
 		},
 		setRangeObject: function(x1, y1, x2, y2) {
 			this.common.setRangeObject.call(this, x1, y1, x2, y2);
-			this.range.clusterSize = y1 < 0;
+			this.range.capacity = y1 < 0;
 		},
 		copyBufferData: function(g, g2, x1, y1, x2, y2) {
 			this.common.copyBufferData.call(this, g, g2, x1, y1, x2, y2);
-			if (g.use.canvas && this.range.clusterSize) {
+			if (g.use.canvas && this.range.capacity) {
 				var bd = this.board;
 				var sx1 = 0,
 					sy1 = 0,
@@ -459,10 +465,10 @@
 			}
 		},
 
-		drawClusterSize: function() {
-			var g = this.vinc("clustersize", "auto", true),
+		drawCapacity: function() {
+			var g = this.vinc("capacity", "auto", true),
 				bd = this.board;
-			if (!this.range.clusterSize) {
+			if (!this.range.capacity) {
 				return;
 			}
 
@@ -477,11 +483,11 @@
 
 			g.fillStyle = this.quescolor;
 
-			g.vid = "bd_clusterSize";
+			g.vid = "bd_capacity";
 			g.font = ((this.ch * 0.66) | 0) + "px " + this.fontfamily;
 			g.textAlign = "right";
 			g.textBaseline = "middle";
-			g.fillText("" + bd.clusterSize.count, (bd.maxbx - 1) * this.bw, -this.bh);
+			g.fillText("" + bd.capacity.count, (bd.maxbx - 1) * this.bw, -this.bh);
 		},
 
 		drawCursor_isowatari: function() {
@@ -494,7 +500,7 @@
 		drawCursorOnIndicator: function(visible) {
 			var g = this.vinc("target_cursor", "crispEdges", true),
 				bd = this.board;
-			if (!this.range.clusterSize) {
+			if (!this.range.capacity) {
 				return;
 			}
 
@@ -506,7 +512,7 @@
 				!this.outputImage;
 			g.vid = "ti";
 			if (isdraw) {
-				var rect = bd.clusterSize.rect;
+				var rect = bd.capacity.rect;
 				g.strokeStyle = this.targetColorEdit;
 				g.lineWidth = Math.max(this.cw / 16, 2) | 0;
 				g.strokeRect(
@@ -525,34 +531,34 @@
 	// URLエンコード/デコード処理
 	Encode: {
 		decodePzpr: function(type) {
-			this.decodeClusterSize();
+			this.decodeCapacity();
 			this.board.goalpos.bx = 2 * this.decodeOneNumber16() - 1;
 			this.board.goalpos.by = 2 * this.decodeOneNumber16() - 1;
 			// TODO
 			this.decodeEmpty();
 		},
 		encodePzpr: function(type) {
-			this.encodeClusterSize();
+			this.encodeCapacity();
 			this.outbstr += this.writeNumber16((this.board.goalpos.bx + 1) / 2);
 			this.outbstr += this.writeNumber16((this.board.goalpos.by + 1) / 2);
 			// TODO
 			this.encodeEmpty();
 		},
 
-		decodeClusterSize: function() {
+		decodeCapacity: function() {
 			var barray = this.outbstr.split("/"),
 				bd = this.board;
-			bd.clusterSize.count = +barray[0];
+			bd.capacity.count = +barray[0];
 			this.outbstr = !!barray[1] ? barray[1] : "";
 		},
-		encodeClusterSize: function() {
-			this.outbstr = this.board.clusterSize.count + "/";
+		encodeCapacity: function() {
+			this.outbstr = this.board.capacity.count + "/";
 		}
 	},
 	//---------------------------------------------------------
 	FileIO: {
 		decodeData: function() {
-			this.board.clusterSize.count = +this.readLine();
+			this.board.capacity.count = +this.readLine();
 			this.decodeG();
 			this.decodeCell(function(cell, ca) {
 				if (ca === "#") {
@@ -569,7 +575,7 @@
 			this.decodeBorderArrowAns();
 		},
 		encodeData: function() {
-			this.writeLine(this.board.clusterSize.count);
+			this.writeLine(this.board.capacity.count);
 			this.encodeG();
 			this.encodeCell(function(cell) {
 				if (cell.ques === 7) {
