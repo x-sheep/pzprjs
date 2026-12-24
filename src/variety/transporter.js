@@ -122,7 +122,9 @@
 	//---------------------------------------------------------
 	// 盤面管理系
 	Cell: {
-		numberAsObject: true
+		numberAsObject: true,
+		minnum: 0,
+		maxnum: 99
 	},
 
 	KeyEvent: {
@@ -139,6 +141,55 @@
 			} else {
 				this.key_inputqnum_isowatari(ca);
 			}
+		},
+		key_inputqnum: function(ca) {
+			var cell = this.cursor.getc();
+			if (cell.isnull) {
+				return;
+			}
+
+			var qn = cell.qnum;
+			if ("0" <= ca && ca <= "9") {
+				var num = +ca,
+					max = cell.getmaxnum();
+
+				if (qn <= 0 || this.prev !== cell) {
+					if (num <= max) {
+						cell.setQnum(num);
+					}
+				} else {
+					if (qn * 10 + num <= max) {
+						cell.setQnum(qn * 10 + num);
+					} else if (num <= max) {
+						cell.setQnum(num);
+					}
+				}
+			} else if (ca.length === 1 && "a" <= ca && ca <= "z") {
+				var num = parseInt(ca, 36) - 10;
+				var canum = cell.qchar;
+				if ((canum - 1) % 26 === num && canum > 0 && canum <= 26) {
+					cell.setQchar(canum + 26);
+				} else if ((canum - 1) % 26 === num) {
+					cell.setQchar(0);
+				} else {
+					cell.setQchar(num + 1);
+				}
+			} else if (ca === "BS") {
+				if (qn !== -1) {
+					cell.setQnum(-1);
+				} else {
+					cell.setQnum(-1);
+					cell.setQchar(0);
+				}
+			} else if (ca === " ") {
+				cell.setQnum(-1);
+				cell.setQchar(0);
+			} else {
+				return;
+			}
+
+			this.prev = cell;
+			this.cursor.draw();
 		},
 		key_inputqnum_isowatari: function(ca) {
 			var bd = this.puzzle.board;
@@ -302,7 +353,6 @@
 		enablebcolor: true,
 
 		shadecolor: "rgb(80, 80, 80)",
-		bgcellcolor_func: "qsub1",
 
 		circlefillcolor_func: "qnum2",
 		circleratio: [0.3, 0.25],
@@ -313,7 +363,6 @@
 			this.drawBGCells();
 
 			// TODO draw clues
-			// TODO draw obstacles
 			this.drawQuesBorders();
 			this.drawDashedGrid();
 
@@ -327,6 +376,28 @@
 			this.drawClusterSize();
 			this.drawChassis();
 			this.drawCursor_isowatari();
+		},
+		getBGCellColor: function(cell) {
+			if ((cell.error || cell.qinfo) === 1) {
+				return this.errbcolor1;
+			} else if (cell.isEmpty()) {
+				return "black";
+			}
+			return null;
+		},
+		getQuesNumberText: function(cell) {
+			var text = "",
+				canum = cell.qchar,
+				num = cell.qnum;
+			if (canum === 0) {
+				text = "";
+			} else {
+				text = this.getNumberTextCore_letter(canum <= 52 ? canum : canum - 52);
+			}
+			if (num >= 0) {
+				text += num.toString(10);
+			}
+			return text;
 		},
 
 		drawGoalStar: function() {
