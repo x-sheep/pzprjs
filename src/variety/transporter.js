@@ -123,7 +123,6 @@
 	// 盤面管理系
 	Cell: {
 		numberAsObject: true,
-		minnum: 0,
 		maxnum: 99
 	},
 
@@ -131,12 +130,7 @@
 		enablemake: true,
 
 		keyinput: function(ca) {
-			if (ca === "w") {
-				var cell = this.cursor.getc();
-				if (!cell.isnull) {
-					cell.setValid(cell.ques !== 7 ? 7 : 0);
-				}
-			} else if (this.cursor.by >= this.board.minby) {
+			if (this.cursor.by >= this.board.minby) {
 				this.key_inputqnum(ca);
 			} else {
 				this.key_inputqnum_isowatari(ca);
@@ -354,19 +348,17 @@
 
 		shadecolor: "rgb(80, 80, 80)",
 
-		circlefillcolor_func: "qnum2",
-		circleratio: [0.3, 0.25],
 		trialbcolor: this.bcolor,
 		numbercolor_func: "qnum",
 
 		paint: function() {
 			this.drawBGCells();
 
-			// TODO draw clues
 			this.drawQuesBorders();
 			this.drawDashedGrid();
 
-			this.drawQuesNumbers();
+			// TODO style clues
+			this.drawCircledNumbers();
 
 			this.drawGoalStar();
 			this.drawLines();
@@ -376,6 +368,12 @@
 			this.drawClusterSize();
 			this.drawChassis();
 			this.drawCursor_isowatari();
+		},
+		getCircleStrokeColor: function(cell) {
+			return cell.qchar !== 0 && cell.qnum === -1 ? this.quescolor : null;
+		},
+		getCircleFillColor: function(cell) {
+			return cell.qchar !== 0 && cell.qnum === -1 ? "lightgray" : null;
 		},
 		getBGCellColor: function(cell) {
 			if ((cell.error || cell.qinfo) === 1) {
@@ -392,7 +390,7 @@
 			if (canum === 0) {
 				text = "";
 			} else {
-				text = this.getNumberTextCore_letter(canum <= 52 ? canum : canum - 52);
+				text = this.getNumberTextCore_letter(canum);
 			}
 			if (num >= 0) {
 				text += num.toString(10);
@@ -556,12 +554,34 @@
 		decodeData: function() {
 			this.board.clusterSize.count = +this.readLine();
 			this.decodeG();
-			// TODO
+			this.decodeCell(function(cell, ca) {
+				if (ca === "#") {
+					cell.ques = 7;
+				} else if (ca !== ".") {
+					var inp = ca.split(",");
+					cell.qchar = +inp[0];
+					cell.qnum = +inp[1];
+					if (isNaN(cell.qnum)) {
+						cell.qnum = -1;
+					}
+				}
+			});
+			this.decodeBorderArrowAns();
 		},
 		encodeData: function() {
 			this.writeLine(this.board.clusterSize.count);
 			this.encodeG();
-			// TODO
+			this.encodeCell(function(cell) {
+				if (cell.ques === 7) {
+					return "# ";
+				} else if (cell.qnum >= 0) {
+					return cell.qchar + "," + cell.qnum + " ";
+				} else if (cell.qchar) {
+					return cell.qchar + " ";
+				}
+				return ". ";
+			});
+			this.encodeBorderArrowAns();
 		},
 		decodeG: function() {
 			var str = this.readLine();
