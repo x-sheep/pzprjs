@@ -27,7 +27,7 @@
 			if (this.mousestart) {
 				this.inputEdit_first();
 			} else if (this.draggingSG && !cell.isnull && this.inputData === 11) {
-				this.board.goalpos.input(cell);
+				this.board.startpos.input(cell);
 			} else {
 				this.inputqnum();
 			}
@@ -35,8 +35,8 @@
 		inputEdit_first: function() {
 			var pos = this.getcell(),
 				bd = this.board;
-			// goalposの上ならgoalpos移動ルーチンへ移行
-			if (bd.goalpos.equals(pos)) {
+			// startposの上ならstartpos移動ルーチンへ移行
+			if (bd.startpos.equals(pos)) {
 				this.inputData = 11;
 				this.draggingSG = true;
 				return;
@@ -212,21 +212,24 @@
 	},
 
 	Border: {
-		enableLineNG: true
+		enableLineNG: true,
+		isQuesBorder: function() {
+			return this.sidecell[0].isEmpty() || this.sidecell[1].isEmpty();
+		}
 	},
 	Board: {
 		hasborder: 1,
 		capacity: null,
-		goalpos: null,
+		startpos: null,
 
 		createExtraObject: function() {
-			this.goalpos = new this.klass.GoalAddress(1, 1);
+			this.startpos = new this.klass.StartAddress(1, 1);
 			this.capacity = new this.klass.Capacity(1);
 		},
 		initExtraObject: function(col, row) {
 			this.capacity.init(1);
 			this.disableInfo();
-			this.goalpos.init(1, 1);
+			this.startpos.init(1, 1);
 			this.enableInfo();
 		}
 	},
@@ -236,12 +239,12 @@
 			var bd = this.board;
 			bd.isStale = true;
 
-			this.posinfo_goal = this.getAfterPos(key, d, bd.goalpos.getc());
+			this.posinfo_start = this.getAfterPos(key, d, bd.startpos.getc());
 		},
 		adjustBoardData2: function(key, d) {
 			var bd = this.board,
 				opemgr = this.puzzle.opemgr;
-			var info = this.posinfo_goal,
+			var info = this.posinfo_start,
 				isrec;
 
 			isrec =
@@ -249,7 +252,7 @@
 			if (isrec) {
 				opemgr.forceRecord = true;
 			}
-			bd.goalpos.set(info.pos.getc());
+			bd.startpos.set(info.pos.getc());
 			if (isrec) {
 				opemgr.forceRecord = false;
 			}
@@ -360,13 +363,13 @@
 		paint: function() {
 			this.drawBGCells();
 
-			this.drawQuesBorders();
 			this.drawDashedGrid();
+			this.drawQuesBorders();
 
 			// TODO style clues
 			this.drawCircledNumbers();
 
-			this.drawGoalStar();
+			this.drawStartpoint();
 			this.drawLines();
 			this.drawPekes();
 			this.drawBorderAuxDir();
@@ -374,6 +377,9 @@
 			this.drawCapacity();
 			this.drawChassis();
 			this.drawCursor_isowatari();
+		},
+		getQuesBorderColor: function(border) {
+			return border.isQuesBorder() ? this.quescolor : null;
 		},
 		getCircleStrokeColor: function(cell) {
 			return cell.qchar !== 0 && cell.qnum === -1 ? this.quescolor : null;
@@ -404,11 +410,11 @@
 			return text;
 		},
 
-		drawGoalStar: function() {
+		drawStartpoint: function() {
 			var g = this.vinc("cell_sg", "auto");
 			var bd = this.board,
 				d = this.range,
-				cell = bd.goalpos.getc();
+				cell = bd.startpos.getc();
 
 			if (
 				cell.bx >= d.x1 &&
@@ -532,8 +538,8 @@
 	Encode: {
 		decodePzpr: function(type) {
 			this.decodeCapacity();
-			this.board.goalpos.bx = 2 * this.decodeOneNumber16() - 1;
-			this.board.goalpos.by = 2 * this.decodeOneNumber16() - 1;
+			this.board.startpos.bx = 2 * this.decodeOneNumber16() - 1;
+			this.board.startpos.by = 2 * this.decodeOneNumber16() - 1;
 			this.decodeNumber16();
 			var bd = this.board;
 			this.genericDecodeNumber16(bd.cell.length, function(c, val) {
@@ -543,8 +549,8 @@
 		},
 		encodePzpr: function(type) {
 			this.encodeCapacity();
-			this.outbstr += this.writeNumber16((this.board.goalpos.bx + 1) / 2);
-			this.outbstr += this.writeNumber16((this.board.goalpos.by + 1) / 2);
+			this.outbstr += this.writeNumber16((this.board.startpos.bx + 1) / 2);
+			this.outbstr += this.writeNumber16((this.board.startpos.by + 1) / 2);
 
 			this.encodeNumber16();
 			var bd = this.board;
@@ -602,11 +608,11 @@
 		decodeG: function() {
 			var str = this.readLine();
 			var arr = str.split(" ");
-			this.board.goalpos.bx = parseInt(arr[0]);
-			this.board.goalpos.by = parseInt(arr[1]);
+			this.board.startpos.bx = parseInt(arr[0]);
+			this.board.startpos.by = parseInt(arr[1]);
 		},
 		encodeG: function() {
-			this.writeLine(this.board.goalpos.bx + " " + this.board.goalpos.by);
+			this.writeLine(this.board.startpos.bx + " " + this.board.startpos.by);
 		}
 	},
 
@@ -618,7 +624,26 @@
 			"checkCrossLine",
 			"checkBranchLine",
 			"checkDeadendLine+",
+
+			"checkStartid",
+			// TODO over weight limit
+			// TODO package not delivered at end
+			"checkNoLineNumber",
 			"checkOneLoop"
-		]
+		],
+
+		checkStartid: function() {
+			var start = this.board.startpos.getc();
+			if (start.lcnt !== 2) {
+				start.seterr(1);
+				this.failcode.add("stLineNe2");
+			}
+		},
+
+		checkNoLineNumber: function() {
+			this.checkAllCell(function(cell) {
+				return cell.isNum() && cell.lcnt === 0;
+			}, "numNoLine");
+		}
 	}
 });
