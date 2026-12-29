@@ -876,6 +876,14 @@ pzpr.classmgr.makeCommon({
 		// mv.inputdiraux_mousemove()                                    mousemove
 		// mv.clickdiraux()                                              click
 		//---------------------------------------------------------------------------
+		inputdiraux: function() {
+			if (this.mousestart || this.mousemove) {
+				this.inputdiraux_mousemove();
+			} else if (this.mouseend && this.notInputted()) {
+				this.clickdiraux();
+			}
+		},
+
 		inputdiraux_mousedown: function() {
 			var pos = this.getpos(0.22),
 				border = pos.getb();
@@ -1099,6 +1107,23 @@ pzpr.classmgr.makeCommon({
 				this.inputBGcolor();
 			} else {
 				this.mouseinputAutoPlay_line(true);
+			}
+		},
+		mouseinputAutoPlay_lineDir: function() {
+			if (this.btn === "right") {
+				if (this.mousestart) {
+					this.inputdiraux_mousedown();
+				} else if (this.inputData === 2 || this.inputData === 3) {
+					this.inputpeke();
+				} else if (this.mousemove) {
+					this.inputdiraux_mousemove();
+				}
+			} else {
+				if (this.mousestart || this.mousemove) {
+					this.inputLine();
+				} else if (this.mouseend && this.notInputted()) {
+					this.clickdiraux();
+				}
 			}
 		},
 
